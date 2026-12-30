@@ -13,6 +13,7 @@ class RuboCop::Cop::Elegant::NoEmptyLinesInBlocks < RuboCop::Cop::Base
     super
     @reported = []
     @gaps = scan
+    @heredocs = heredocs
   end
 
   def on_block(node)
@@ -69,10 +70,22 @@ class RuboCop::Cop::Elegant::NoEmptyLinesInBlocks < RuboCop::Cop::Base
   def empty(lines)
     result = []
     lines.each do |num|
-      next if @gaps.include?(num)
+      next if @gaps.include?(num) || @heredocs.include?(num)
       result << num if processed_source.lines[num - 1].strip.empty?
     end
     result
+  end
+
+  def heredocs
+    lines = []
+    ast = processed_source.ast
+    return lines if ast.nil?
+    ast.each_node do |node|
+      next unless node.loc.is_a?(Parser::Source::Map::Heredoc)
+      body = node.loc.heredoc_body
+      (body.first_line..body.last_line).each { |n| lines << n }
+    end
+    lines
   end
 
   def scan

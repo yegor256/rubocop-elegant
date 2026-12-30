@@ -139,6 +139,13 @@ class NoEmptyLinesInBlocksTest < Minitest::Test
     )
   end
 
+  def test_allows_empty_lines_in_heredoc
+    assert_equal(
+      0, offenses("1.times do\n  print <<~TEXT\n    first\n\n    second\n  TEXT\nend").size,
+      'Empty line inside heredoc should not be flagged'
+    )
+  end
+
   def test_deduplicates_nested_blocks
     assert_equal(
       1, offenses("loop do\n  if true\n\n    x = 1\n  end\nend").size,
@@ -159,6 +166,22 @@ class NoEmptyLinesInBlocksTest < Minitest::Test
       "loop do\n  x = 1\n  x\nend",
       correct("loop do\n  x = 1\n\n\n  x\nend"),
       'Multiple empty lines in block not removed'
+    )
+  end
+
+  def test_preserves_heredoc_during_autocorrection
+    assert_equal(
+      "1.times do\n  print <<~TEXT\n    first\n\n    second\n  TEXT\nend",
+      correct("1.times do\n  print <<~TEXT\n    first\n\n    second\n  TEXT\nend"),
+      'Heredoc content should survive autocorrection'
+    )
+  end
+
+  def test_corrects_empty_line_outside_heredoc
+    assert_equal(
+      "loop do\n  puts <<~TEXT\n    first\n  TEXT\n  x\nend",
+      correct("loop do\n  puts <<~TEXT\n    first\n  TEXT\n\n  x\nend"),
+      'Empty line outside heredoc not removed'
     )
   end
 
