@@ -17,6 +17,11 @@ class RuboCop::Cop::Elegant::NoEmptyLinesInMethods < RuboCop::Cop::Base
     check(node)
   end
 
+  def on_new_investigation
+    super
+    @heredocs = heredocs
+  end
+
   private
 
   def check(node)
@@ -36,9 +41,22 @@ class RuboCop::Cop::Elegant::NoEmptyLinesInMethods < RuboCop::Cop::Base
   def empty(lines)
     result = []
     lines.each do |num|
+      next if @heredocs.include?(num)
       result << num if processed_source.lines[num - 1].strip.empty?
     end
     result
+  end
+
+  def heredocs
+    lines = []
+    ast = processed_source.ast
+    return lines if ast.nil?
+    ast.each_node do |node|
+      next unless node.loc.is_a?(Parser::Source::Map::Heredoc)
+      body = node.loc.heredoc_body
+      (body.first_line..body.last_line).each { |n| lines << n }
+    end
+    lines
   end
 
   def register(num)

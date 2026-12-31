@@ -56,6 +56,36 @@ class NoEmptyLinesInMethodsTest < Minitest::Test
     )
   end
 
+  def test_allows_empty_lines_in_heredoc
+    assert_equal(
+      0, offenses("def foo\n  text = <<~TEXT\n    first\n\n    second\n  TEXT\nend").size,
+      'Empty line inside heredoc should not be flagged'
+    )
+  end
+
+  def test_allows_empty_lines_in_heredoc_inside_if
+    assert_equal(
+      0, offenses("def foo\n  if true\n    text = <<~TEXT\n      first\n\n      second\n    TEXT\n  end\nend").size,
+      'Empty line inside heredoc inside condition should not be flagged'
+    )
+  end
+
+  def test_preserves_heredoc_during_autocorrection
+    assert_equal(
+      "def foo\n  if true\n    text = <<~TEXT\n      first\n\n      second\n    TEXT\n  end\nend",
+      correct("def foo\n  if true\n    text = <<~TEXT\n      first\n\n      second\n    TEXT\n  end\nend"),
+      'Heredoc content should survive autocorrection'
+    )
+  end
+
+  def test_corrects_empty_line_outside_heredoc
+    assert_equal(
+      "def foo\n  x = 1\n  text = <<~TEXT\n    a\n  TEXT\n  x\nend",
+      correct("def foo\n  x = 1\n\n  text = <<~TEXT\n    a\n  TEXT\n  x\nend"),
+      'Empty line outside heredoc not removed'
+    )
+  end
+
   private
 
   def offenses(source)
