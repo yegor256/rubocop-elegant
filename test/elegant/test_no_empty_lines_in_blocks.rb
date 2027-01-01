@@ -146,6 +146,26 @@ class NoEmptyLinesInBlocksTest < Minitest::Test
     )
   end
 
+  def test_registers_offense_in_heredoc_interpolation
+    assert_equal(
+      1,
+      offenses(
+        "1.times do\n  print <<~TEXT\n    first \#{\n      loop do\n\n      end\n    } mid\n\n    after\n  TEXT\nend"
+      ).size,
+      'Empty line inside interpolated block should be flagged'
+    )
+  end
+
+  def test_corrects_blank_in_heredoc_interpolation
+    assert_equal(
+      "1.times do\n  print <<~TEXT\n    first \#{\n      loop do\n      end\n    } mid\n\n    after\n  TEXT\nend",
+      correct(
+        "1.times do\n  print <<~TEXT\n    first \#{\n      loop do\n\n      end\n    } mid\n\n    after\n  TEXT\nend"
+      ),
+      'Empty line inside interpolated block not removed'
+    )
+  end
+
   def test_deduplicates_nested_blocks
     assert_equal(
       1, offenses("loop do\n  if true\n\n    x = 1\n  end\nend").size,
