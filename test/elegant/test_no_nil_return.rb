@@ -32,7 +32,21 @@ class NoNilReturnTest < Minitest::Test
     'proc_non_nil_tail' => 'proc { 42 }',
     'block_bare_return' => 'foo { return if x }',
     'numblock_non_nil_tail' => 'foo { _1 }',
-    'empty_block_body' => 'foo {}'
+    'empty_block_body' => 'foo {}',
+    'empty_kwbegin_in_def' => "def example\n  begin\n  end\nend",
+    'empty_kwbegin_inline_in_def' => 'def foo; begin; end; end',
+    'empty_kwbegin_in_class_method' => "def self.foo\n  begin\n  end\nend",
+    'empty_kwbegin_in_block' => "foo do\n  begin\n  end\nend",
+    'empty_kwbegin_in_lambda' => 'lambda { begin; end }',
+    'empty_kwbegin_in_numblock' => "foo do\n  _1\n  begin\n  end\nend",
+    'nested_empty_kwbegin' => "def foo\n  begin\n    begin\n    end\n  end\nend",
+    'statement_followed_by_empty_kwbegin' => "def foo\n  bar\n  begin\n  end\nend",
+    'kwbegin_ending_with_empty_kwbegin' => "def foo\n  begin\n    bar\n    begin\n    end\n  end\nend",
+    'empty_kwbegin_with_rescue' => "def foo\n  begin\n  rescue\n    bar\n  end\nend",
+    'empty_kwbegin_with_ensure' => "def foo\n  begin\n  ensure\n    bar\n  end\nend",
+    'empty_parens_in_def' => "def foo\n  ()\nend",
+    'nested_empty_parens_in_def' => "def foo\n  (())\nend",
+    'empty_parens_in_block' => 'foo { () }'
   }.freeze
   public_constant :ALLOWED
 
@@ -52,7 +66,14 @@ class NoNilReturnTest < Minitest::Test
     'proc_return_nil' => ['proc { return nil }', 1],
     'block_return_nil_if' => ['foo { return nil if x }', 1],
     'block_multi_statement_nil_tail' => ["foo do\n  bar\n  nil\nend", 1],
-    'numblock_nil_tail' => ["foo do\n  _1\n  nil\nend", 1]
+    'numblock_nil_tail' => ["foo do\n  _1\n  nil\nend", 1],
+    'return_nil_before_empty_kwbegin' => ["def foo\n  return nil\n  begin\n  end\nend", 1],
+    'return_nil_inside_empty_kwbegin_rescue' =>
+      ["def foo\n  begin\n  rescue\n    return nil\n  end\nend", 1],
+    'parens_nil_tail' => ["def foo\n  (nil)\nend", 1],
+    'kwbegin_parens_nil_tail' => ["def foo\n  begin\n    (nil)\n  end\nend", 1],
+    'nested_kwbegin_nil_tail' =>
+      ["def foo\n  begin\n    begin\n      nil\n    end\n  end\nend", 1]
   }.freeze
   public_constant :VIOLATIONS
 
