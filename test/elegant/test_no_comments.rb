@@ -86,6 +86,30 @@ class NoCommentsTest < Minitest::Test
     assert_equal(0, offenses("# rubocop:todo Style/Foo\ndef foo; end").size, 'rubocop:todo comment should be allowed')
   end
 
+  def test_allows_rubocop_next_line_directives
+    %w[disable-next enable-next todo-next].each do |mode|
+      source = "# rubocop:#{mode} Style/StringLiterals -- explanation\nx = 1"
+      assert_empty(offenses(source), "rubocop:#{mode} should be allowed")
+      assert_equal(source, correct(source), "rubocop:#{mode} should be preserved")
+    end
+  end
+
+  def test_allows_rubocop_scoped_directives
+    ['push', 'push -Style/StringLiterals +Layout/LineLength', 'pop', 'next -Style/StringLiterals'].each do |directive|
+      source = "# rubocop:#{directive}\nx = 1"
+      assert_empty(offenses(source), "rubocop:#{directive} should be allowed")
+      assert_equal(source, correct(source), "rubocop:#{directive} should be preserved")
+    end
+  end
+
+  def test_disallows_malformed_rubocop_directives
+    ['disable-nextish Style/Foo', 'pop Style/Foo', 'invented Style/Foo'].each do |directive|
+      source = "# rubocop:#{directive}\nx = 1"
+      assert_equal(1, offenses(source).size, "rubocop:#{directive} should be flagged")
+      assert_equal('x = 1', correct(source), "rubocop:#{directive} should be removed")
+    end
+  end
+
   def test_allows_pdd_puzzle
     assert_equal(
       0, offenses("# @todo #123 handle timeouts\nx = 1\ndef foo; end").size,
@@ -250,17 +274,24 @@ class NoCommentsTest < Minitest::Test
     RuboCop::Cop::Commissioner.new(
       [RuboCop::Cop::Elegant::NoComments.new(RuboCop::Config.new)], [], raise_error: true
     ).investigate(
-      RuboCop::ProcessedSource.new(source, Float(RUBY_VERSION[/[0-9]+.[0-9]+/]))
+      processed(source)
     ).offenses
   end
 
   def correct(source)
-    processed = RuboCop::ProcessedSource.new(source, Float(RUBY_VERSION[/[0-9]+.[0-9]+/]))
-    corrector = RuboCop::Cop::Corrector.new(processed.buffer)
+    input = processed(source)
+    corrector = RuboCop::Cop::Corrector.new(input.buffer)
     RuboCop::Cop::Commissioner.new(
       [RuboCop::Cop::Elegant::NoComments.new(RuboCop::Config.new, autocorrect: true)], [], raise_error: true
-    ).investigate(processed).correctors.compact.each { |c| corrector.merge!(c) }
+    ).investigate(input).correctors.compact.each { |c| corrector.merge!(c) }
     corrector.rewrite
+  end
+
+  def processed(source)
+    input = RuboCop::ProcessedSource.new(source, Float(RUBY_VERSION[/[0-9]+.[0-9]+/]))
+    input.registry = RuboCop::Cop::Registry.global
+    input.config = RuboCop::ConfigLoader.default_configuration
+    input
   end
 
   def spdx(suffix)
