@@ -37,7 +37,7 @@ class RuboCop::Cop::Elegant::NoComments < RuboCop::Cop::Base
   end
 
   def rubocop?(comment)
-    comment.text.match?(/^#\s*rubocop:(disable|enable|todo)\s/)
+    !RuboCop::DirectiveComment.new(comment).malformed?
   end
 
   def gemspec?
