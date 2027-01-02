@@ -55,6 +55,7 @@ class RuboCop::Cop::Elegant::NoNilReturn < RuboCop::Cop::Base
   end
 
   def tail(node)
+    return if node.nil?
     return add_offense(node) if node.nil_type?
     tail(node.children.last) if node.begin_type? || node.kwbegin_type?
   end
